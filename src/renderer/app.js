@@ -243,7 +243,7 @@ async function adjustTaskTime(id) {
     id: uid(), taskId: id, start: now, end: now, durationMs: deltaMs,
     note: 'Ручная корректировка', manual: true,
   });
-  toast(`Скорректировано: ${minutes > 0 ? '+' : ''}${minutes} мин — «${t.name}»`);
+  toast(`Скорректировано: ${minutes > 0 ? '+' : '−'}${fmtHMS(Math.abs(deltaMs))} — «${t.name}»`);
   saveAndRender();
 }
 
@@ -641,17 +641,84 @@ async function taskModal(title, task = null) {
 
 async function adjustModal(task) {
   const current = taskTotalMs(task.id);
-  const body = await openModal({
+  const modalPromise = openModal({
     title: 'Корректировка времени',
     okText: 'Применить',
     bodyHTML: `
-      <p class="modal-text">Сейчас по задаче «${esc(task.name)}»: <strong>${fmtHuman(current)}</strong></p>
-      <label>Минуты (положительное — добавить, отрицательное — убавить)</label>
-      <input type="number" id="m-minutes" value="30" step="1" />`,
+      <p class="modal-text">Сейчас по задаче «${esc(task.name)}»: <strong>${fmtHMS(current)}</strong></p>
+      <div class="adjust-presets">
+        <button class="chip" data-preset="0:15">+15 мин</button>
+        <button class="chip" data-preset="0:30">+30 мин</button>
+        <button class="chip" data-preset="1:0">+1 ч</button>
+        <button class="chip" data-preset="-0:15">−15 мин</button>
+      </div>
+      <div class="adjust-sign" id="m-sign">
+        <button class="seg active" data-sign="1">Добавить</button>
+        <button class="seg" data-sign="-1">Убавить</button>
+      </div>
+      <div class="adjust-fields">
+        <div><label>Часы</label><input type="number" id="m-hours" value="0" min="0" step="1" /></div>
+        <div><label>Минуты</label><input type="number" id="m-minutes" value="30" min="0" max="59" step="1" /></div>
+      </div>
+      <p class="adjust-preview" id="m-preview"></p>`,
   });
+
+  // openModal рендерит синхронно — можно сразу навешивать обработчики
+  let sign = 1;
+  const hoursEl = $('#m-hours');
+  const minEl = $('#m-minutes');
+  const previewEl = $('#m-preview');
+
+  const deltaMinutes = () => {
+    const h = Math.max(0, Math.floor(Number(hoursEl.value) || 0));
+    const m = Math.max(0, Math.floor(Number(minEl.value) || 0));
+    return sign * (h * 60 + m);
+  };
+
+  function updatePreview() {
+    const delta = deltaMinutes();
+    const newTotal = current + delta * 60000;
+    previewEl.classList.toggle('error', newTotal < 0);
+    if (!delta) {
+      previewEl.textContent = 'Введите время корректировки';
+      previewEl.classList.remove('error');
+      return;
+    }
+    if (newTotal < 0) {
+      previewEl.textContent = 'Итоговое время не может быть отрицательным';
+      return;
+    }
+    const word = delta > 0 ? 'добавлено' : 'убавлено';
+    previewEl.textContent = `Будет ${word} ${fmtHMS(Math.abs(delta) * 60000)} → станет ${fmtHMS(newTotal)}`;
+  }
+
+  $$('.adjust-sign .seg').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sign = Number(btn.dataset.sign);
+      $$('.adjust-sign .seg').forEach((b) => b.classList.toggle('active', b === btn));
+      updatePreview();
+    });
+  });
+
+  $$('.adjust-presets .chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [ph, pm] = btn.dataset.preset.split(':').map(Number);
+      sign = ph < 0 || btn.dataset.preset.startsWith('-') ? -1 : 1;
+      hoursEl.value = Math.abs(ph);
+      minEl.value = Math.abs(pm);
+      $$('.adjust-sign .seg').forEach((b) => b.classList.toggle('active', Number(b.dataset.sign) === sign));
+      updatePreview();
+    });
+  });
+
+  hoursEl.addEventListener('input', updatePreview);
+  minEl.addEventListener('input', updatePreview);
+  updatePreview();
+
+  const body = await modalPromise;
   if (!body) return null;
-  const v = parseInt($('#m-minutes', body).value, 10);
-  return Number.isFinite(v) ? v : null;
+  const minutes = deltaMinutes();
+  return minutes || null;
 }
 
 /* ---------- Тосты ---------- */
