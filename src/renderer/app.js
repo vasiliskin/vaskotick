@@ -657,8 +657,20 @@ async function adjustModal(task) {
         <button class="seg" data-sign="-1">Убавить</button>
       </div>
       <div class="adjust-fields">
-        <div><label>Часы</label><input type="number" id="m-hours" value="0" min="0" step="1" /></div>
-        <div><label>Минуты</label><input type="number" id="m-minutes" value="30" min="0" max="59" step="1" /></div>
+        <div><label>Часы</label>
+          <div class="adjust-stepper">
+            <input type="number" id="m-hours" value="0" min="0" step="1" />
+            <button type="button" class="step-btn up" data-target="#m-hours" data-step="1" tabindex="-1"></button>
+            <button type="button" class="step-btn down" data-target="#m-hours" data-step="-1" tabindex="-1"></button>
+          </div>
+        </div>
+        <div><label>Минуты</label>
+          <div class="adjust-stepper">
+            <input type="number" id="m-minutes" value="30" min="0" max="59" step="1" />
+            <button type="button" class="step-btn up" data-target="#m-minutes" data-step="1" tabindex="-1"></button>
+            <button type="button" class="step-btn down" data-target="#m-minutes" data-step="-1" tabindex="-1"></button>
+          </div>
+        </div>
       </div>
       <p class="adjust-preview" id="m-preview"></p>`,
   });
@@ -708,6 +720,17 @@ async function adjustModal(task) {
       minEl.value = Math.abs(pm);
       $$('.adjust-sign .seg').forEach((b) => b.classList.toggle('active', Number(b.dataset.sign) === sign));
       updatePreview();
+    });
+  });
+
+  $$('.adjust-stepper .step-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const input = $(btn.dataset.target);
+      const min = input.min === '' ? -Infinity : Number(input.min);
+      const max = input.max === '' ? Infinity : Number(input.max);
+      const v = Math.min(max, Math.max(min, (Number(input.value) || 0) + Number(btn.dataset.step)));
+      input.value = v;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
     });
   });
 

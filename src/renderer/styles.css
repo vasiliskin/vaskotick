@@ -427,6 +427,24 @@ button { font-family: inherit; }
 .adjust-preview { font-size: 13px; color: var(--green); margin: 12px 0 0; min-height: 18px; }
 .adjust-preview.error { color: var(--red); }
 
+/* Степперы вместо нативных спиннеров */
+.adjust-stepper { position: relative; }
+.adjust-stepper input[type="number"] { appearance: textfield; -moz-appearance: textfield; padding-right: 28px; }
+.adjust-stepper input[type="number"]::-webkit-outer-spin-button,
+.adjust-stepper input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.step-btn {
+  position: absolute; right: 1px; width: 24px; height: calc(50% - 1px);
+  border: none; border-left: 1px solid var(--border);
+  background: transparent; color: var(--text-dim); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.step-btn.up { top: 1px; border-radius: 0 7px 0 0; }
+.step-btn.down { bottom: 1px; border-radius: 0 0 7px 0; }
+.step-btn:hover { background: var(--bg-hover); color: var(--accent); }
+.step-btn::before { content: ''; border: 4px solid transparent; }
+.step-btn.up::before { border-bottom-color: currentColor; border-bottom-width: 5px; }
+.step-btn.down::before { border-top-color: currentColor; border-top-width: 5px; }
+
 /* ===== Тосты ===== */
 .toast-root {
   position: fixed;
